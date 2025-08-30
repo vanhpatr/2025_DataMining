@@ -1,0 +1,306 @@
+---
+title: 'STAT 4710/5710: Homework 1'
+author: 'Patricia van Hissenhoven'
+date: 'Due: September 16, 2025 at 11:59am'
+output:
+  bookdown::pdf_document2:
+    number_sections: yes
+    toc: yes
+    toc_depth: '3'
+urlcolor: blue
+---
+
+```{r setup, include=FALSE}
+options(scipen = 0, digits = 3) # controls number of significant digits printed
+ggplot2::theme_set(ggplot2::theme_bw()) # set ggplot theme
+options(warn=-1) # optional, to suppress warnings; comment out if you want to see warnings
+```
+
+# Instructions {.unnumbered}
+
+## Materials and collaboration {.unlisted .unnumbered}
+
+The policy on allowed materials and collaboration is as stated on the Syllabus:
+
+>"Students are permitted to work together on homework assignments, but must write up and submit solutions individually. In particular, students may not copy each others’ solutions. Students may consult all course materials, textbooks, the internet, or AI tools (e.g. ChatGPT) to complete their homework. Students may not use solutions to problems that may be available online and/or from past iterations of the course. For each homework, students must disclose all classmates with whom they collaborated, which AI tools they used, and how they used them. Failure to do so will result in a 10-point penalty."
+
+In accordance with this policy, please type in the answers after each:
+
+*Please disclose all classmates with whom you collaborated:* 
+
+*Please disclose which AI tools you used, and how you used them:* 
+
+\textbf{\textcolor{red}{Failure to answer the above questions will result in a 10-point penalty.}}
+
+## Writeup {.unlisted .unnumbered}
+
+Use this document as a starting point for your writeup, \textcolor{blue}{adding your solutions after "**Solution**" for the corresponding questions. Add your R code using code chunks (with properly loaded packages) and add your text answers using **bold text**.} Consult the [preparing reports guide](https://katsevich-teaching.github.io/stat-4710-fall-2023/assets/preparing-reports.pdf) for guidance on compilation, creation of figures and tables, and presentation quality. In particular, if the instructions ask you to "print a table", you should use `kable`. If the instructions ask you to "print a tibble", you should not use `kable` and instead print the tibble directly. 
+
+
+## Programming {.unlisted .unnumbered}
+
+Apart from the "R basics" part, the `tidyverse` paradigm for data visualization, manipulation, and wrangling is **required**. Codes written in base R may receive deductions at the discretion of the instructor, since the purpose of assignments is to practice tidyverse workflows (e.g., `filter`, `mutate`, `group_by`, `summarize`, `join`, `ggplot2`).
+
+Students who strongly prefer to use Python for homework may do so. If you choose this option, you must:
+
+- Use `pandas` (or similar) for data wrangling with method chaining (`groupby`, `merge`, `assign`, etc.) rather than raw loops.
+- Use `plotnine` for visualization (preferred, since it parallels ggplot2). If using seaborn/matplotlib, you must still include the required plot elements (labels, 45° line, smoothing curve, facets, etc.).
+- Present both code chunks and the corresponding outputs/interpretations in your PDF.
+
+The deduction rules will be similar to those for R. 
+
+## Grading {.unlisted .unnumbered}
+The point value for each problem sub-part is indicated. There are 100 points possible on this homework, evaluated based on the correctness of the numerical results and plots. When a problem asks for a plot:
+
+- **Axes and labels**: Always include informative axis labels and, if appropriate, titles.
+- **Required elements**: If the instructions ask for a 45° line, smoothing curve, or facets, these must be included.
+- **Clarity**: Points may be deducted if plots are cluttered, unreadable, or missing labels.
+
+
+## Submission {.unlisted .unnumbered}
+
+Compile your writeup to PDF and submit to Gradescope.
+
+\newpage
+
+# R basics (10 points)
+
+## Creating vectors of divisible integers (5 points)
+ 
+
+**Solution.**
+```{r}
+# Create a vector called vec1 containing all integers divisible by 13 between 0 (inclusive) and 200,  
+vec1 <-seq(0,200, 13)
+# Revert the vector 
+vec1 <- rev(vec1)
+
+# Print (all subsequent printing is in hidden chunks for organization)
+print(vec1)
+```
+
+
+
+## Creating repeated vectors (5 points)
+ 
+
+**Solution.** 
+
+```{r}
+## Part A
+# 1st chunk repeats the entire vector 4 times
+rep(c(1,2), times = 4)
+# 2nd chunk repeats each element of the vector,  
+# as assingned by elements in the second vector
+rep(c(0,1), times = c(3,5))
+
+## Part B
+# Create a vector with odd numbers between 101 and 149
+# Repeat it the number of times correspondent to the 
+# position in the vector. 
+
+vec2<-rep(seq(101,149,2), times = seq(1, length(seq(101,149,2)), 1))
+```
+
+```{r echo=FALSE}
+print(vec2)
+```
+
+
+\newpage 
+# Case study: NYC Flights 2013 {-}
+  
+
+# Processing (45 points)
+
+## Import (5 points)
+ 
+**Solution.**
+```{r}
+# Load library 
+library(tidyverse)
+
+# Import data using utils
+flight_raw <- read.csv("~/2025_DataMining/HW1/NYCflights13sub.csv")
+# Correct data type
+flight_raw <- as_tibble(flight_raw)
+
+# Pull the dimensions of the tibble
+tib_dim<- dim(flight_raw)
+```
+ 
+The `flight_raw` tibble has `r scales::comma(tib_dim[1])` observations and `r tib_dim[2]` columns. 
+
+```{r}
+str(flight_raw)
+```
+
+Three categorical variables are: `carrier`, `dest`, and `origin`. 
+
+Three numeric variables are: `distance`, `arr_delay`, and `dep_delay`. 
+
+## Tidy: missing values (5 points)
+ 
+**Solution.**
+```{r}
+ flights_clean <- flight_raw %>%
+  # For clarity, I googled the syntax of using the function across. 
+  # I have used it before, but forgot the syntax. 
+  filter(across(c(dep_delay, arr_delay, air_time), ~!is.na(.)))
+
+# To find the rows dropped, subtract the rows from the flights_clean from flights_raw
+nrow(flight_raw)-nrow(flights_clean)
+```
+ 
+## Tidy: filtering major carriers (15 points)
+ 
+**Solution.**
+```{r}
+# Because each row contains one flight, we do a grouped count.
+carrier_counts <- flights_clean %>%
+  summarize(.by =  carrier, flight_count = n())
+```
+
+```{r echo = FALSE}
+print(carrier_counts)
+```
+
+```{r}
+# Identify main carriers
+main_carriers <- carrier_counts%>%
+  filter(flight_count>=1000)%>%
+  # Use function pull to vectorize
+  pull(carrier)
+
+# Pull observation count from all carriers
+n_obs_all_carriers <- nrow(flights_clean)
+
+# Drop carriers 
+flights_clean <- flights_clean %>%
+  filter(carrier%in% main_carriers)
+
+# Pull observation count from main carriers
+n_obs_main_carriers <- nrow(flights_clean)
+
+# Take the difference between the obs count
+dif <- n_obs_all_carriers-n_obs_main_carriers
+```
+
+```{r echo = FALSE}
+print(flights_clean)
+```
+
+We drop `r scales::comma(dif)` observations by filtering `flights_clean` to keep only the main carriers (defined as having 1,000 flights or more). 
+
+## Quality control (20 points)
+
+**Solution.**
+```{r}
+head(flights_clean$dep_time)
+head(flights_clean$sched_dep_time)
+```
+
+We should interpret the 3 or 4 digits as the times (in military time), without a colon. That way we know that 1629 means 4:30 pm and 953 is 9:53 am. 
+
+```{r}
+flights_clean <- flights_clean %>%
+# We know the last two digits are the minutes, so we use string extraction to pull the last two numbers. 
+  mutate(dep_time_min = as.numeric(str_extract(dep_time, "\\d{2}$"))
+         , sched_dep_time_min = as.numeric(str_extract(sched_dep_time, "\\d{2}$"))
+         # To extract the hour, we pull whatever digits are before the last two digits.   
+         , dep_time_hour = str_extract(dep_time, "^\\d+(?=\\d{2}$)")
+         , sched_dep_time_hour = str_extract(sched_dep_time, "\\d+(?=\\d{2}$)")
+# Note that for times where there are only 2 digits, the hour is 00
+# We know this because we dropped all flights without a recorded 
+# departure time
+        , dep_time_hour = as.numeric(ifelse(is.na(dep_time_hour), 24, dep_time_hour))
+        , sched_dep_time_hour = as.numeric(ifelse(is.na(dep_time_hour), 24, sched_dep_time_hour))
+  )
+
+# I googled the regex expression for lookahead
+
+# Subtract the time
+flights_clean <- flights_clean %>%
+  # Add 60 minutes for every hour delay, and the remainder from the minutes
+  mutate( dep_delay_computed = (dep_time_hour-sched_dep_time_hour)*60 + (dep_time_min-sched_dep_time_min))
+
+# Produce scatterplot 
+ggplot(data = flights_clean)+
+  geom_point(mapping = aes(x=dep_delay, y =dep_delay_computed ))+
+  geom_abline(slope = 1, intercept = 0, color = "red") 
+
+```
+
+```{r}
+# Produce scatterplot for focused coordinates
+ggplot(data = flights_clean)+
+  geom_point(mapping = aes(x=dep_delay, y =dep_delay_computed ))+
+  geom_abline(slope = 1, intercept = 0, color = "red")+ 
+  coord_cartesian(c(-15,600), c(-15,600))
+
+```
+
+The differences in the scatterplot are likely the result of flights that have departure times that are numerically prior to the scheduled. This is a result of flights in the evenings or nights that get delayed into the next morning. Thus, it would appear, in the computed delay, that these flights are hundreds of minutes earlier compared to the scheduled flights. Two example observations are printed below. 
+
+```{r}
+flights_clean %>%
+  mutate(discr = dep_delay == dep_delay_computed) %>%
+  filter(discr == FALSE)%>%
+  head(n = 2)%>%
+  select(dep_time, sched_dep_time, dep_delay, dep_delay_computed) 
+```
+
+
+```{r echo = FALSE}
+# An earlier estimation accounted for flights that moved into the next day
+flights_clean <- flights_clean %>%
+  mutate( dep_delay_computed = case_when(
+    # Account for late-night flights that move on to the next day
+    sched_dep_time_hour>12 & dep_time_hour<10 ~ (dep_time_hour+24-sched_dep_time_hour)*60 + (dep_time_min-sched_dep_time_min)
+    # Otherwise, keep the usual estimation
+   , TRUE ~ (dep_time_hour-sched_dep_time_hour)*60 + (dep_time_min-sched_dep_time_min)))
+```
+
+
+\newpage
+
+# Explore (45 points)
+ 
+
+## Departure and arrival delays (15 points)
+ 
+**Solution.**
+```{r}
+# Produce scatterplot for focused coordinates
+ggplot(data = flights_clean)+
+  geom_point(mapping = aes(x=arr_delay, y =dep_delay ))+
+  geom_abline(slope = 1, intercept = 0, color = "red")
+```
+
+```{r}
+# Produce scatterplot for focused coordinates
+ggplot(data = flights_clean)+
+  geom_point(mapping = aes(x=arr_delay, y =dep_delay ))+
+  geom_abline(slope = 1, intercept = 0, color = "red")+
+  geom_smooth(mapping = aes(x=arr_delay, y =dep_delay))
+```
+ 
+```{r}
+# Produce scatterplot for focused coordinates
+ggplot(data = flights_clean)+
+  geom_point(mapping = aes(x=arr_delay, y =dep_delay ))+
+ facet_wrap(~origin)
+```
+Patterns are surprisingly symmetrical, suggesting there are no major differences by airport in the relationship between arrival and departure delays. However, LGA does seem to have longer delays compared to JFK and EWR. 
+
+## Delays by month and by carrier (20 points)
+ 
+**Solution.**
+
+```{r}
+
+```
+ 
+## Carrier efficiency (10 points)
+
+**Solution.**
