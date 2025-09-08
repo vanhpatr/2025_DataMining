@@ -65,6 +65,9 @@ Compile your writeup to PDF and submit to Gradescope.
 
 # R basics (10 points)
 
+I did not use any AI tools or collaborate with any colleagues. I used google to refresh regex coding, and where otherwise noted. 
+
+
 ## Creating vectors of divisible integers (5 points)
  
 
@@ -124,12 +127,15 @@ library(tidyverse)
 flight_raw <- read.csv("~/2025_DataMining/HW1/NYCflights13sub.csv")
 # Correct data type
 flight_raw <- as_tibble(flight_raw)
-
 # Pull the dimensions of the tibble
 tib_dim<- dim(flight_raw)
 ```
  
 The `flight_raw` tibble has `r scales::comma(tib_dim[1])` observations and `r tib_dim[2]` columns. 
+
+```{r echo = FALSE}
+print(flight_raw)
+```
 
 ```{r}
 str(flight_raw)
@@ -222,7 +228,8 @@ flights_clean <- flights_clean %>%
 # Subtract the time
 flights_clean <- flights_clean %>%
   # Add 60 minutes for every hour delay, and the remainder from the minutes
-  mutate( dep_delay_computed = (dep_time_hour-sched_dep_time_hour)*60 + (dep_time_min-sched_dep_time_min))
+  mutate( dep_delay_computed = (dep_time_hour-sched_dep_time_hour)*60 
+          + (dep_time_min-sched_dep_time_min))
 
 # Produce scatterplot 
 ggplot(data = flights_clean)+
@@ -244,8 +251,11 @@ The differences in the scatterplot are likely the result of flights that have de
 
 ```{r}
 flights_clean %>%
+  # Create a dichotomous variable identifying whether the delay matches the calculated delay
   mutate(discr = dep_delay == dep_delay_computed) %>%
+  # Keep those that don't match
   filter(discr == FALSE)%>%
+  # Pull the first two 
   head(n = 2)%>%
   select(dep_time, sched_dep_time, dep_delay, dep_delay_computed) 
 ```
@@ -285,6 +295,8 @@ ggplot(data = flights_clean)+
   geom_smooth(mapping = aes(x=arr_delay, y =dep_delay))
 ```
  
+The relationship closely resembles the model `x = y`. We could hypothesize that delays on arrival are the same as delays on departure likely because there are relatively few delays that occur during flight.
+ 
 ```{r}
 # Produce scatterplot for focused coordinates
 ggplot(data = flights_clean)+
@@ -297,10 +309,71 @@ Patterns are surprisingly symmetrical, suggesting there are no major differences
  
 **Solution.**
 
+```{r comment=FALSE, warning=FALSE}
+# We group by month and carrier, and we summarize the data 
+# to estimate the mean arrival delay
+delay_aggregate <- flights_clean %>%
+  group_by(month, carrier) %>%
+  summarize(delay_month = mean(arr_delay))
+```
+
+```{r echo = FALSE}
+print(delay_aggregate)
+```
+
 ```{r}
+# Compute the overall mean arrival delay time for each carrier
+delay_yr <- flights_clean %>%
+  group_by(carrier) %>%
+  summarize(delay_by_year = mean(arr_delay))
+```
+
+```{r echo = FALSE}
+print(delay_yr)
+```
+
+```{r}
+# Join delay_aggregate and delay_yr into delay aggregate
+delay_aggregate <- full_join(delay_aggregate, delay_yr, by = "carrier")
+
+# Next, plot monthly delay against mean delay by carrier
+delay_aggregate %>%
+  ggplot(aes(x = month, y = delay_month))+
+  geom_line()+
+  geom_point()+
+  geom_hline(aes(yintercept = delay_by_year)
+             , color = "red", linetype = "dashed")+
+  scale_x_continuous( breaks = c(1:12))+
+  facet_wrap(~carrier, nrow = 3)
+  
+  
 
 ```
  
-## Carrier efficiency (10 points)
+## Carrier efficiency (5 points)
 
 **Solution.**
+
+```{r}
+# Compute carrier efficiency score
+efficiency_carrier <- flights_clean %>%
+  # Departure delay: we need to clip negatives and 0s, we do that by making those NAs, and removing them from # the calculation of the average. 
+  mutate(dep_delay = ifelse(dep_delay>0, dep_delay, NA_integer_ )) %>%
+  group_by(carrier) %>%
+  # Rate is non-positive (0 or negative) arrival delays divided by number of flights
+  summarize(on_time_rate = sum(arr_delay<=0)/n()
+            # Mean departure delay, dropping the NAs (including the clipping) 
+            , mean_dep_delay = mean(dep_delay,na.rm = TRUE))%>%
+  mutate(efficiency = on_time_rate/(1+mean_dep_delay))
+
+# Pick the top three carriers in efficiency
+top3 <- efficiency_carrier%>%
+  slice_max(order_by = efficiency, n = 3)%>%
+  pull(carrier)
+  
+```
+
+```{r echo = FALSE}
+print(efficiency_carrier)
+```
+The top three carriers by efficiency are `r top3`.
