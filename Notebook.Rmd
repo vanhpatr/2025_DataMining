@@ -1,0 +1,101 @@
+---
+title: "Lecture notes"
+output: pdf_document
+---
+
+# Sept. 9th
+
+
+### Fitting curves to scatterplots
+
+The true data generation process takes the form 
+\[Y = f(x) +\epsilon\]
+
+Data mining just means guessing the form of $f$, and searching for an $\hat{f}$ within a family of models that describes it. 
+
+### Case study
+
+Imagine data on income variability across age, with increasing model complexity. 
+
+\[
+income = \beta_0 + \epsilon
+\]
+
+Grow to a linear model 
+\[
+income = \beta_0 + \beta_1*age + \epsilon
+\]
+
+Grow to a quadratic model: adds more flexibility
+\[
+income = \beta_0 + \beta_1*age + \beta_2*age^2 + \epsilon
+\]
+
+The tradeoff between parsimony and complexity: simpler models miss information, you don't want unnecessarily complex model. 
+A twentieth degree polynomial that makes it very complex, a lot of curves within the body of the scatterplot. 
+A piece-wise polynomial, where we split age into 4 groups, such that the equation changes
+Note there's no $\beta_0$ because there's no intercept.  
+\[
+income = \beta_1*1(age \in I_1) + ... + \beta_4*1(age \in I_4) 
+\]
+
+An alternative is to fit a separate line in every age group, with as complex a model as we'd like. That function is very weird at the boundary.
+
+Spline(piece wise linear):
+  Connects the segments in a piece-wise linear function at the knots. That connection immediately transforms age. 
+\[
+income = \beta_0 + \beta_1*g_1(age) + ... + \beta_1*g_{p-1}(age)
+\]
+
+
+Natural cubic spline preferred way to fit smooth curves to data: tails off linearity
+* Split the data into buckets and fit a curve within each bucket, ensuring it connects at each knot. 
+* you can generate a very flexible function depending on the number of buckets that you have
+* spline function creates the transformation function $g()$ of the independent variable to produce the splines. 
+
+### Fitting linear regression models via least squares
+All of the models are linear regression models of the form 
+\[
+y= \beta_0 + \beta_1*g_1(x) + ... + \beta_1*g_{p-1}(x) + \epsilon
+\]
+
+We want to keep the same functions for the $x$, but we want to search for good measures for the parameters $\beta$s. 
+Given training data $(x_1, y_1), ..., (x_n, y_n)$ we want to search for the best value (fit using least squares): 
+It should minimize the mean error 
+\[
+(\hat(\beta_0),\hat(\beta_1),...,\hat(\beta_{p-1}),)= arg min \sum^n_i(y_i - (\beta_0 + \beta_1*g_1(x) + ... + \beta_1*g_{p-1}(x) + \epsilon))^2
+\]
+
+The complexity means that we can modify a lot of parameters, which lends its flexibility to the model. The degrees of freedom (df) are the number of free parameters. 
+
+
+### The complexity of polynomial and spline fits
+
+* Polynomials of degree $p$ have $p+1$ degrees of freedom
+* Natural cubic splines (recommended way to model a smooth) with $K$ total knots have $K$ degrees of freedom. 
+
+### Model complexity and performance
+
+Model complexity has an important effect on predictive performance: it can be too flexible, which makes it too sensitive to noise in training data (overfitting). Instead of learning the shape of $f()$, it models part of $\epsilon$. It means the polynomial is too high, there are too many degrees of freedom. 
+
+Not flexible enough can't capture the underlying trend (underfitting). 
+
+### Prediction performance
+
+Construct predictive model $\hat f$ based on training data $(X_1^{TRAIN},Y_1^{TRAIN})$, ...., $(X_n^{TRAIN},Y_n^{TRAIN})$. 
+The root mean squared training error is 
+\[
+TRMSE = \sqrt(\frac{1}{n}\sum_{i=1}^n (Y^{train}_i - \hat{f}(X_i^{train}))^2)
+\]
+
+Will deploy $\hat f$ test data $(X_1^{test},Y_1^{test})$ to guess $\hat{Y}^{test}_i \sim Y^{test}_i$
+the test error has the same structure. 
+
+\[
+TRMSE = \sqrt(\frac{1}{N}\sum_{i=1}^n (Y^{test}_i - \hat{f}(X_i^{test}))^2) = \sqrt(\frac{1}{N}\sum_{i=1}^n (Y^{test}_i - \hat{Y}{_i}^{test}))^2
+\]
+
+Model complexity just describes how closely the model $\hat f$ is at training data. But you can't distinguish the signal from the noise. If you overdo the complexity, you'll fit to the noise and parts of the signal. The test error has a U-curve: it points to the underfitting issue (missing a lot of the modeling of the signal), it hits a sweet spot at its lowest point, and then it comes up again at the point of overfitting (where you're modeling the noise). 
+
+The training error is always smaller than the test error, specially as the model complexity increases (overfitting). It's intuitive because we're kind of cheating by using a sample of the data to get to model another part of the data. 
+ was added to the code chunk to prevent printing of the R code that generated the plot.
