@@ -1,10 +1,9 @@
 ---
-title: "Lecture notes"
+title: "Lecture notes- Unit 2"
 output: pdf_document
 ---
 
 # Sept. 9th
-
 
 ### Fitting curves to scatterplots
 
@@ -92,10 +91,203 @@ Will deploy $\hat f$ test data $(X_1^{test},Y_1^{test})$ to guess $\hat{Y}^{test
 the test error has the same structure. 
 
 \[
-TRMSE = \sqrt(\frac{1}{N}\sum_{i=1}^n (Y^{test}_i - \hat{f}(X_i^{test}))^2) = \sqrt(\frac{1}{N}\sum_{i=1}^n (Y^{test}_i - \hat{Y}{_i}^{test}))^2
+TMSE = \sqrt(\frac{1}{N}\sum_{i=1}^n (Y^{test}_i - \hat{f}(X_i^{test}))^2) = \sqrt(\frac{1}{N}\sum_{i=1}^n (Y^{test}_i - \hat{Y}{_i}^{test}))^2
 \]
 
-Model complexity just describes how closely the model $\hat f$ is at training data. But you can't distinguish the signal from the noise. If you overdo the complexity, you'll fit to the noise and parts of the signal. The test error has a U-curve: it points to the underfitting issue (missing a lot of the modeling of the signal), it hits a sweet spot at its lowest point, and then it comes up again at the point of overfitting (where you're modeling the noise). 
+Model complexity just describes how closely the model $\hat f$ is at training data. But you can't distinguish the signal from the noise. If you overdo the complexity, you'll fit to the noise and parts of the signal. *The test error has a U-curve: it points to the underfitting issue (missing a lot of the modeling of the signal), it hits a sweet spot at its lowest point, and then it comes up again at the point of overfitting (where you're modeling the noise).* 
 
-The training error is always smaller than the test error, specially as the model complexity increases (overfitting). It's intuitive because we're kind of cheating by using a sample of the data to get to model another part of the data. 
+*The training error is always smaller than the test error*, specially as the model complexity increases (overfitting). It's intuitive because we're kind of cheating by using a sample of the data to get to model another part of the data. 
  was added to the code chunk to prevent printing of the R code that generated the plot.
+ 
+ Overfitting is more serious because the noise can make it training-data specific (underfitting gets us closer to the truth).
+ 
+ High TRMSE or TMSE is "poor performing". 
+ 
+ In example 3, even at high flexibility, the model is not as poor performing because the points are very close to the line (the error from the model is very small). This means that the noise is very small compared to the signal. 
+ 
+ Remember, the *test error is usually U-shaped*. The *training error is smaller than the test error*. Remember natural cubic spline, you'll need it to assess model complexity because it's very common. 
+ 
+ 
+# Sept. 11
+
+The expected test error:
+
+How to quantify performance of a prediction method (e.g., natural spline with df = 5)
+We model data using a ground truth of $Y = f(x) + \epsilon$. We use training data to approximate $f(x)$, which yields $\hat{Y} = \hat{f}(x)$ . For a test point $(X_i^{test}, Y_i^{test})$, 
+\[
+Test error = ()
+\]
+
+Fixed $X^{train}, X_i^{test}, Y_i^{train})$, and we keep $ Y_i^{test}$ random: we look at how far away the test points are from the estimates. 
+
+Imagine that we sample and resample the training data, for each one we find the distance. 
+
+So, we can decompose theerror in two parts
+
+Suppose $Y = f(X)+\epsilon$, and $\epsilon \sim N(0,\sigma^2)$
+
+\[
+ETE = E[(Y_i^{test}- \hat{f}(X_i^{test}))^2]
+\]
+
+Then, we substitute Y based on the definition of the functions. The true function $f(X)$ 
+
+\[
+ETE = E[(f(X_i^{test}) - \hat{f}(X_i^{test}) + \epsilon^{test}_i)^2]
+\]
+
+Then,  
+
+\[
+ETE = E[(f(X_i^{test}) - \hat{f}(X_i^{test}))^2] + \sigma^{2}_i
+\]
+
+First part is an estimation error, the second is an irreducible error (which is relatively simple). Fixing others, randomness in $Y^{test}$ leads to the irreducible error. The thing that is random is $\hat{f}$ because it is produced by random and re-randomizing training data.
+
+Now, imagine a case where $X^{train}$ and $X_i^{test}, Y_i^{train})$ are fixed, and we keep $ Y_i^{train}$ random. For $n$ attempts, we produce $\hat{f}^{(n)}(X)$, where $\hat{f}(X)$ is a modeled approximation to the ground truth model. 
+
+In that case, we can produce, for each point, a decomposition of the error in two parts: the part of the estimation error stays fixed (bias) and part of it fluctuates (the variance). 
+
+
+\[
+ETE = E[(Y_i^{test}- \hat{f}(X_i^{test}))^2]
+\]
+
+Then, 
+
+\[
+ETE = E[(\hat{f}(X_i^{test} - f(X_i^{test}))^2] +E[(\hat{f}(X_i^{test} - E[\hat{f}(X_i^{test})])^2] 
+\]
+
+So 
+
+\[
+ETE = Bias_i^2 +Variance_i
+\]
+
+This is the bias variance decomposition. How do we understand it?
+
+Consider a test point $X_i^{test}$. Each training data set leads to a prediction,  $\hat{f}(X_i^{test})$, which is like throwing a dart at $f(X_i^{test})$.
+
+Imagine you through a bunch of darts at a bullseye centered on $f(X_i^{test})$. The average of where you throw the darts, and the variance refers to the distance between the darts you throw. The variance has nothing to do with the intended value ($f(X_i^{test})$), it has to do with the variance across the different models $\hat{f}(X_i^{test})$.
+
+Bias is the difference between the mean fit minus the true value. Bias is large when model complexity is not large enough to capture the trend. Bias also results from fitted model not being complex enough to capture the true trend. 
+
+Adding model complexity always *reduces* bias. More complexity yields overfitting, but it reduces bias. It has to do with your model class and the underlying function. Bias is always about model complexity. Noise variance does not impact bias. Training sample size approximately does not affect bias. 
+
+Variance is the expected square distance between your attempt and the value it predicts. 
+
+\[
+Variance = E[(\hat{f}(X_i^{test} - E[\hat{f}(X_i^{test})])^2] 
+\]
+
+Variance is due to overfitting; sensitivity to noise in training data causes wobbling. Adding model complexity *increases* variance. 
+
+In linear models, the mean variance is $\frac{1}{n} \sum^n_{i=1}Variance_i = \frac{\sigma^2p}{n}$ 
+
+When you have a more complex model, you pick up more noise. When the sample increases, the variance decreases (more new information, which makes estimates less wobbly).
+
+Averaging over $i$, we get 
+\[
+ETE = \frac{1}{N}\sum^{N}_{i=1}E[(Y_i^{test} - \hat{f}(X_i^{test}))^2]
+\]
+
+Which again is estimation error$_i$ + Irreducible error 
+
+
+From the second decomposition we can produce
+\[
+= \frac{1}{N}\sum^{N}_{i=1}Bias^2_i + \frac{1}{N}\sum^{N}_{i=1}Variance_i + \sigma^2
+\]
+
+The first component is the mean squared bias, the second is the mean variance, and the third is the irreducible error. 
+The first two parts are the randomness in $Y^{train}$ and the second is the randomness in $Y^{test}$.
+When varying model complexity, there is a trade off between bias and variance. 
+
+The true model lies where the bias is lowest (you can't know for sure). The sweet spot minimizes the test error and variance at the lowest bias possible. Underfitting means bias is large because we cannot describe the complexity of the model. 
+
+The first step is to decompose the estimation error and the irreducible error. The next step is to decompose the estimation error into the bias and the variance. The curves should add up once you add the irreducible error. 
+
+The best model should have the smallest test error. The relative scale of variance changes depending on the problem in question, so variance shouldn't be as informative as expected test error and bias. 
+
+# Sept 16. 
+
+## Lectures 1 & 2 Review
+* Notion of model complexity and degrees of freedom 
+* How training error and test error changes over model complexity 
+* ETE = estimation error + irreducible error
+* Estimation error = bias^2 + variance
+* How do model parameters affect these elements?
+
+
+**Challenge: colored curves are unknown in a real data mining task.**
+
+## Navigating the bias-variance tradeoff in practice
+
+1. Estimate these plots: estimate test error for each model complexity
+2. Estimate the best model complexity (based on the estimated test error)
+3. Fit final predictive model, using the chosen degrees of freedom (df): this is the model for the "production team" in industry
+4. Assess test error for this final model fit
+
+Steps 1-3 do model building. Step 4 is model assessment. Steps 1-2 are model tuning and selection. At the end of the day we have a model (1-3) and have a sense of how good it is (4). Model assessment goes at the end, separate. You can't use step 4 to inform steps 1-3. You also separate the data you use for model building and model assessment.
+
+More samples for training mean there are better fitted models; More samples for testing mean better estimate for test error. Training set (50%-80%) is larger than test set (20%-50%). 
+
+For data structure where rows are an observation and columns are variables. 
+
+For the training set, develop a model $\hat{f}$, which we apply and do not change for the test data. 
+
+The idea is to mimic the test error on the training set (because we can't see that from the training set). Solution: mimic test error using training set as if it were all of the data you have. To do that, split that training set between the learning set (training of training set) and the validation set (testing of training set). 
+
+### 1. Estimate the test error for each model complexity
+* Within the learning set: fit models of varying complexity to the learning set
+* Then estimate the test error for each model on the validation set (this is an estimate of the test error for some degrees of freedom)
+
+### 2. Estimate the best model complexity
+* Choose model complexity to minimize validation error
+
+### 3. Fit final predictive model using chosen df
+* Refit this model on combined learning and validation sets
+
+**Think about how many times each data point is used in the process**
+
+* From the learning set: 3 times per degree of freedom assessed
+* From the validation set: 2 times per degree of freedom assessed
+
+The drawback is the inefficient use of training sample: small validation set may lead to poor model selection
+
+
+## Cross-validation for model selection 
+
+Problem: if a sample is assigned to the training set, we can't use it other than for training. But we want to use all of the data for all of the parts.
+
+To fix this, we "take turns" moving the data through folds where sometimes data are in the validation set vs the learning set. We pick one combination of learning sets of k-folds, and then apply that model to the validation, calculating the error for each degree of freedom, for each fold. This produces a matrix with k-rows and df-columns of degrees of freedom. Folds are usually equal size. Then, we average out across column to produce the estimate error for the degrees of freedom. This is great because it uses every data point for evaluation. 
+Average is just one characterization of the error: if the error is very large or if the distribution is very skewed, it's an indication of high variance of the test error. So, the test estimate is not very stable, which means higher uncertainty. 
+
+**YOU STILL KEEP THE TEST DATA COMPLETELY SEPARATE**
+
+
+## Cross-validation
+
+1. Split training data into K folds
+2. For each fold k, fit models of varying complesity to training data, holding out fold k. Then evaluate validation error for each model on fold k. 
+3. Average across folds to get cross-validation error for each model complexity. 
+4. Choose model complexity to minimize cross-validation error. 
+5. Refit this model on all folds in the training data
+6. Evaluate model on the test set. 
+
+The trade-off on the selection of k: more folds requires more computation, while fewer folds mean training set are much smaller than actual training set. K=5 and K =10 are common choices. *More folds means that CV error estimates are more similar across folds, so the overall CV estimate defined as their average has less variance.*(Check this) 
+
+Cross-validation standard error: If you have large variation across complexity-level estimated errors, it might mean the estimate is not quite stable. So, report standard error $se_{df} = \frac{1}{\sqrt(K)}*sd(Err_{1,df},..., Err_{K,df})$. The standard deviation is for the entire error matrix. 
+
+When $X_1, ..., X_n \sim N(0,1)$, $\hat \mu  = \frac{1}{n}\sum^n_{i=1} X_i$ , and $sd(\hat \mu) = \frac{1}{\sqrt n}$. The error is the average across k folds, so $Err - \frac{1}{K}\sum^k_{k=1} Err_k$, and $sd(\hat \mu) = \frac{1}{\sqrt k}sd(Err_{1,df}...,Err_{k,df})$
+
+Occam's razor: select the smallest model for which the cross-validation error is within one standard error of the lowest point on the curve.We find the sd band, and we find all of the models for which confidence intervals fall within the sd band for the lowest error. Then, favor the one with the fewest degrees of freedom. 
+
+
+
+
+
+
+
+
